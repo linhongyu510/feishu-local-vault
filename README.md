@@ -33,7 +33,7 @@ lark-cli auth login --scope "wiki:wiki:readonly drive:drive:readonly sheets:spre
 npm run backup -- --output "E:/Backups/LarkWiki"
 ```
 
-By default, real backups are written into a dated folder such as `E:/Backups/LarkWiki/2026-06-11`.
+By default, real backups are written into a dated folder such as `E:/Backups/LarkWiki/2026-06-11`. Wiki documents are exported by type, and ordinary Drive file nodes are downloaded with `drive +download`.
 
 ## Script Options
 

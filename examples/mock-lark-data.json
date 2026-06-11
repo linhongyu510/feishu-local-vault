@@ -23,6 +23,15 @@
       "title": "Budget Sheet",
       "has_child": false,
       "parent_node_token": "node_parent"
+    },
+    {
+      "space_id": "space_demo",
+      "node_token": "node_file",
+      "obj_token": "file_token",
+      "obj_type": "file",
+      "title": "Attachment.pdf",
+      "has_child": false,
+      "parent_node_token": "node_parent"
     }
   ]
 }

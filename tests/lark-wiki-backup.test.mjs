@@ -67,6 +67,15 @@ test("backupAll runs a complete mock backup and writes nested files", async () =
         has_child: false,
         parent_node_token: "parent",
       },
+      {
+        space_id: "space",
+        node_token: "file",
+        obj_token: "file_token",
+        obj_type: "file",
+        title: "Attachment.pdf",
+        has_child: false,
+        parent_node_token: "parent",
+      },
     ],
   };
 
@@ -80,14 +89,16 @@ test("backupAll runs a complete mock backup and writes nested files", async () =
     });
 
     assert.equal(summary.totalSpaces, 1);
-    assert.equal(summary.totalNodes, 2);
-    assert.equal(summary.exported, 2);
+    assert.equal(summary.totalNodes, 3);
+    assert.equal(summary.exported, 3);
     assert.equal(summary.failed, 0);
 
     const parentFile = path.join(outputDir, "Demo_Wiki", "Project_Plan.md");
     const childFile = path.join(outputDir, "Demo_Wiki", "Project_Plan", "Budget_Sheet.xlsx");
+    const attachmentFile = path.join(outputDir, "Demo_Wiki", "Project_Plan", "Attachment.pdf");
     assert.equal(existsSync(parentFile), true);
     assert.equal(existsSync(childFile), true);
+    assert.equal(existsSync(attachmentFile), true);
     assert.match(await readFile(parentFile, "utf8"), /Mock export/);
   } finally {
     await rm(outputDir, { recursive: true, force: true });

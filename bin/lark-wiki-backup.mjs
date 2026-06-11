@@ -20,6 +20,7 @@ const EXPORT_OPTIONS = {
   sheet: { docType: "sheet", fileExtension: "xlsx", outputExtension: ".xlsx" },
   bitable: { docType: "bitable", fileExtension: "base", outputExtension: ".base" },
   slides: { docType: "slides", fileExtension: "pptx", outputExtension: ".pptx" },
+  file: { mode: "download", outputExtension: "" },
 };
 
 export async function main(argv = process.argv.slice(2), io = console) {
@@ -292,6 +293,33 @@ export class LarkCliClient {
   async exportDocument({ objToken, objType, title, outputDir, overwrite }) {
     const exportOptions = EXPORT_OPTIONS[objType];
     if (!exportOptions) return { ok: false, error: `Unsupported type: ${objType}` };
+
+    if (exportOptions.mode === "download") {
+      const args = [
+        "drive",
+        "+download",
+        "--as",
+        "user",
+        "--file-token",
+        objToken,
+        "--output",
+        safeFilename(title, objToken),
+      ];
+      if (overwrite) args.push("--overwrite");
+
+      const result = await this.runner(this.bin, args, { cwd: outputDir, timeoutMs: EXPORT_TIMEOUT_MS });
+      if (result.error?.code === "ENOENT") return { ok: false, error: "lark-cli was not found in PATH" };
+      if (result.timedOut) return { ok: false, error: "lark-cli download timed out" };
+
+      const data = extractJson(result.stdout || result.stderr);
+      if (!data) return { ok: false, error: `Failed to parse lark-cli output: ${firstLine(result.stderr || result.stdout)}` };
+
+      return {
+        ok: data.ok === true,
+        saved: data.data?.saved_path || data.data?.path || path.join(outputDir, safeFilename(title, objToken)),
+        error: data.error,
+      };
+    }
 
     const args = [
       "drive",
