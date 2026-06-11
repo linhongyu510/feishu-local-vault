@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "lark-wiki-backup": {
+      "command": "node",
+      "args": ["C:/path/to/lark-wiki-backup-mcp/build/index.js"]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "backup_wiki_space": {
+    "space_name": "Team Wiki",
+    "output_dir": "D:/Backups/LarkWiki",
+    "overwrite": false
+  },
+  "backup_all_spaces": {
+    "output_dir": "D:/Backups/LarkWiki",
+    "overwrite": false,
+    "space_filter": "Team Wiki"
+  }
+}

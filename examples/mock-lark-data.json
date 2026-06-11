@@ -1,0 +1,28 @@
+{
+  "spaces": [
+    {
+      "space_id": "space_demo",
+      "name": "Demo Wiki",
+      "space_type": "team"
+    }
+  ],
+  "nodes": [
+    {
+      "space_id": "space_demo",
+      "node_token": "node_parent",
+      "obj_token": "doc_parent",
+      "obj_type": "docx",
+      "title": "Project Plan",
+      "has_child": true
+    },
+    {
+      "space_id": "space_demo",
+      "node_token": "node_child",
+      "obj_token": "sheet_child",
+      "obj_type": "sheet",
+      "title": "Budget Sheet",
+      "has_child": false,
+      "parent_node_token": "node_parent"
+    }
+  ]
+}

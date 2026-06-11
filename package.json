@@ -1,0 +1,31 @@
+{
+  "name": "feishu-local-vault",
+  "version": "1.0.0",
+  "description": "Back up Feishu/Lark documents to a local archive, with optional MCP and agent skill extensions",
+  "type": "module",
+  "bin": {
+    "feishu-local-vault": "./bin/lark-wiki-backup.mjs",
+    "lark-wiki-backup": "./bin/lark-wiki-backup.mjs"
+  },
+  "scripts": {
+    "backup": "node bin/lark-wiki-backup.mjs",
+    "check": "node bin/lark-wiki-backup.mjs --check-only",
+    "test": "node --test tests/lark-wiki-backup.test.mjs",
+    "mcp:install": "npm --prefix extensions/mcp install",
+    "mcp:build": "npm --prefix extensions/mcp run build",
+    "mcp:test": "npm --prefix extensions/mcp test",
+    "test:all": "npm test && npm run mcp:install && npm run mcp:test && npm run mcp:build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "examples",
+    "extensions/mcp",
+    "extensions/skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT"
+}

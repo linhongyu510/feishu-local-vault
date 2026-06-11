@@ -1,0 +1,35 @@
+{
+  "name": "feishu-local-vault-mcp",
+  "version": "1.0.0",
+  "description": "MCP extension for Feishu Local Vault backups",
+  "type": "module",
+  "bin": {
+    "feishu-local-vault-mcp": "./build/index.js",
+    "lark-wiki-backup-mcp": "./build/index.js"
+  },
+  "scripts": {
+    "build": "tsc && node scripts/postbuild.cjs",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test:build": "tsc -p tsconfig.test.json",
+    "test": "npm run test:build && node scripts/run-tests.cjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.21",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "build",
+    "README.md",
+    "LICENSE",
+    "examples"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,15 @@
+node_modules/
+build/
+build-test/
+coverage/
+.cache/
+.env
+.env.*
+!.env.example
+*.local.*
+backups/
+exports/
+output/
+tmp/
+*.tgz
+*.log
