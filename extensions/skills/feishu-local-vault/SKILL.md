@@ -13,7 +13,7 @@ Use this skill when the user wants to back up Feishu/Lark documents, validate th
 - Main script: `bin/lark-wiki-backup.mjs`
 - Mock data: `examples/mock-lark-data.json`
 - MCP extension: `extensions/mcp`
-- Default local backup output: `E:/Backups/LarkWiki`
+- Default local backup output: `H:/Backup/FeishuBackups`
 
 ## Safety Rules
 
@@ -40,7 +40,7 @@ npm run check
 Run real backup:
 
 ```bash
-npm run backup -- --output "E:/Backups/LarkWiki"
+npm run backup -- --output "H:/Backup/FeishuBackups"
 ```
 
 Authenticate lark-cli when needed:

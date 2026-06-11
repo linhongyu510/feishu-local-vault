@@ -30,10 +30,10 @@ Run a real backup after installing and authenticating `lark-cli`:
 
 ```bash
 lark-cli auth login --scope "wiki:wiki:readonly drive:drive:readonly sheets:spreadsheet:readonly search:docs:read"
-npm run backup -- --output "E:/Backups/LarkWiki"
+npm run backup -- --output "H:/Backup/FeishuBackups"
 ```
 
-By default, real backups are written into a dated folder such as `E:/Backups/LarkWiki/2026-06-11`. Wiki documents are exported by type, and ordinary Drive file nodes are downloaded with `drive +download`.
+By default, real backups are written into a dated folder such as `H:/Backup/FeishuBackups/2026-06-11`. Wiki documents are exported by type, and ordinary Drive file nodes are downloaded with `drive +download`.
 
 ## Script Options
 
@@ -88,7 +88,7 @@ run-weekly-backup.local.cmd
 It is intentionally ignored by git because it contains local paths. On this machine it backs up to:
 
 ```text
-E:/Backups/LarkWiki
+H:/Backup/FeishuBackups
 ```
 
 The Windows scheduled task name is:
@@ -107,7 +107,7 @@ LarkWikiWeeklyBackup
 npm test
 npm run backup -- --mock-data examples/mock-lark-data.json --output ./tmp/mock-backup --no-date-folder --overwrite
 lark-cli auth login --scope "wiki:wiki:readonly drive:drive:readonly sheets:spreadsheet:readonly search:docs:read"
-npm run backup -- --output "E:/Backups/LarkWiki"
+npm run backup -- --output "H:/Backup/FeishuBackups"
 ```
 
 如果暂时没安装 `lark-cli`，可以先跑 mock 流程确认脚本链路完整。真实备份会先检查 `lark-cli` 和用户授权，未准备好时会清楚报错，不会静默失败。
