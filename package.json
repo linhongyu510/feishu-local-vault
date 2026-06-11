@@ -3,6 +3,14 @@
   "version": "1.0.0",
   "description": "Back up Feishu/Lark documents to a local archive, with optional MCP and agent skill extensions",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/linhongyu510/feishu-local-vault.git"
+  },
+  "bugs": {
+    "url": "https://github.com/linhongyu510/feishu-local-vault/issues"
+  },
+  "homepage": "https://github.com/linhongyu510/feishu-local-vault#readme",
   "bin": {
     "feishu-local-vault": "./bin/lark-wiki-backup.mjs",
     "lark-wiki-backup": "./bin/lark-wiki-backup.mjs"

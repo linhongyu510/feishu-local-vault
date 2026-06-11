@@ -9,7 +9,7 @@ Use this skill when the user wants to back up Feishu/Lark documents, validate th
 
 ## Project Layout
 
-- Root project: `E:/Projects/VSCodeProjects/feishu-local-vault`
+- Root project: the local checkout containing `package.json`
 - Main script: `bin/lark-wiki-backup.mjs`
 - Mock data: `examples/mock-lark-data.json`
 - MCP extension: `extensions/mcp`
