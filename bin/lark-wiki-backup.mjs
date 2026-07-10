@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { harvestImages } from "./lib/images.mjs";
 
 const DEFAULT_DELAY_MS = 300;
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -88,6 +89,7 @@ export async function backupAll({
   delayMs = DEFAULT_DELAY_MS,
   spaceFilters = [],
   includePersonalLibrary = false,
+  fetchImpl,
   io = console,
 }) {
   if (!dryRun) await mkdir(outputDir, { recursive: true });
@@ -136,6 +138,7 @@ export async function backupAll({
       overwrite,
       dryRun,
       delayMs,
+      fetchImpl,
       io,
     });
     summary.totalNodes += spaceResult.totalNodes;
@@ -156,6 +159,7 @@ export async function backupSpace({
   overwrite,
   dryRun,
   delayMs,
+  fetchImpl,
   io = console,
 }) {
   const nodes = await client.collectAllNodes(space.space_id, delayMs);
@@ -216,12 +220,28 @@ export async function backupSpace({
 
     if (exported.ok) {
       result.exported++;
-      result.files.push({
+      const fileEntry = {
         title: node.title,
         obj_type: node.obj_type,
         status: "exported",
         path: exported.saved || displayPath,
-      });
+      };
+
+      // Markdown exports embed Feishu image URLs that expire ~1h after export.
+      // Harvest them into a local _assets folder and rewrite the links.
+      if (exportOptions.outputExtension === ".md") {
+        try {
+          const images = await harvestImages({ mdPath: displayPath, fetchImpl });
+          fileEntry.images = images;
+          if (images.found > 0) {
+            io.log(`    images: ${images.downloaded} downloaded, ${images.skipped} skipped, ${images.failed} failed of ${images.found}`);
+          }
+        } catch (error) {
+          fileEntry.images = { found: 0, downloaded: 0, skipped: 0, failed: 0, error: errorMessage(error) };
+        }
+      }
+
+      result.files.push(fileEntry);
       io.log(`  - exported [${node.obj_type}] ${node.title || node.node_token}`);
     } else if (isAlreadyExists(exported.error)) {
       result.skipped++;
@@ -358,6 +378,9 @@ export class MockLarkClient {
   constructor(data) {
     this.spaces = data.spaces || [];
     this.nodes = data.nodes || [];
+    // Optional override for markdown export body (title -> string). Used to
+    // inject Feishu image links when testing the image harvester end-to-end.
+    this.markdownBody = data.markdownBody || null;
   }
 
   async version() {
@@ -396,7 +419,10 @@ export class MockLarkClient {
     if (!overwrite && existsSync(saved)) {
       return { ok: false, error: { message: "already exists" } };
     }
-    await writeFile(saved, `Mock export for ${title || objToken}\n`, "utf8");
+    const body = exportOptions.outputExtension === ".md" && this.markdownBody
+      ? this.markdownBody(title || objToken)
+      : `Mock export for ${title || objToken}\n`;
+    await writeFile(saved, body, "utf8");
     return { ok: true, saved };
   }
 }
@@ -589,7 +615,7 @@ function runCommand(command, args, { cwd, timeoutMs = DEFAULT_TIMEOUT_MS } = {})
 
     const child = spawn(command, args, {
       cwd,
-      shell: false,
+      shell: process.platform === "win32",
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
     });

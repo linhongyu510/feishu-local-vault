@@ -19,8 +19,9 @@ H:\Backup\FeishuBackups
 - 支持普通云盘文件节点，通过 `drive +download` 下载原文件。
 - 支持 `--dry-run`，只遍历和检查，不写入文档。
 - 支持 `--mock-data`，不用真实飞书账号也能跑通本地测试。
+- 导出 Markdown 时自动下载飞书图片到本地 `_assets` 目录并改写链接，避免图片 URL 过期失效。
 - 每次备份生成 `backup-manifest.json`，记录空间数、节点数、成功数、失败数和输出目录。
-- 支持 Windows 计划任务，每周自动备份到本地目录。
+- 支持 Windows 计划任务，每周或每日自动备份到本地目录。
 - 预留 MCP 扩展和 Skill 扩展，方便后续接入 AI 客户端。
 
 ## 项目结构
@@ -28,11 +29,14 @@ H:\Backup\FeishuBackups
 ```text
 feishu-local-vault/
 ├─ bin/
-│  └─ lark-wiki-backup.mjs          # 主备份脚本
+│  ├─ lark-wiki-backup.mjs          # 主备份脚本
+│  └─ lib/
+│     └─ images.mjs                 # 飞书图片下载与链接改写
 ├─ examples/
 │  └─ mock-lark-data.json           # 本地模拟数据
 ├─ tests/
-│  └─ lark-wiki-backup.test.mjs     # 主脚本测试
+│  ├─ lark-wiki-backup.test.mjs     # 主脚本测试
+│  └─ images.test.mjs              # 图片采集测试
 ├─ extensions/
 │  ├─ mcp/                          # 可选 MCP 服务扩展
 │  └─ skills/
@@ -48,6 +52,7 @@ feishu-local-vault/
 - `.env` / `.env.*`
 - `*.local.*`
 - `run-weekly-backup.local.cmd`
+- `run-daily-backup.local.cmd`
 - `backups/`
 - `exports/`
 - `output/`
@@ -305,6 +310,62 @@ Get-Content -LiteralPath "H:\Backup\FeishuBackups\weekly-backup.log" -Tail 80
 
 如果更换电脑或目录，需要重新创建本地的 `run-weekly-backup.local.cmd`，再重新注册计划任务。不要把本地脚本提交到仓库。
 
+## 每日镜像备份
+
+除了每周备份外，本机还配置了每日镜像备份，每天 06:00 将飞书知识库同步到本地文件夹，始终保持最新状态。镜像备份使用 `--no-date-folder --overwrite` 参数，直接覆盖目标目录中的文件，不创建日期子目录。
+
+计划任务名称：
+
+```text
+LarkWikiDailyBackup
+```
+
+备份目录：
+
+```text
+C:\Users\27100\Documents\Notes
+```
+
+本地运行脚本：
+
+```text
+run-daily-backup.local.cmd
+```
+
+这个 `.local.cmd` 文件被 `.gitignore` 忽略，不会提交到 GitHub。它保存了本机 npm 路径、项目目录和备份目录。
+
+查看计划任务：
+
+```powershell
+schtasks /Query /TN "LarkWikiDailyBackup" /V /FO LIST
+```
+
+手动触发一次计划任务：
+
+```powershell
+schtasks /Run /TN "LarkWikiDailyBackup"
+```
+
+查看备份日志：
+
+```powershell
+Get-Content -LiteralPath "C:\Users\27100\Documents\Notes\daily-backup.log" -Tail 80
+```
+
+### 飞书图片本地化
+
+导出的 Markdown 文件中可能包含飞书图片链接，这些链接的 URL 会在大约 1 小时后过期失效。脚本在导出 Markdown 后会自动：
+
+1. 扫描文件中的飞书图片 URL（`internal-api-drive-stream.feishu.cn` 域名）。
+2. 下载图片二进制到文档同级的 `<文档名>_assets/` 目录。
+3. 通过文件头魔数（magic bytes）自动识别图片格式（jpg / png / gif / bin）。
+4. 用 sha256 哈希前 16 位作为文件名，实现幂等去重。
+5. 将 Markdown 中的链接改写为本地相对路径。
+
+对于非飞书域名的外部图片链接，脚本不会修改。
+
+重新运行备份时，已存在的图片文件会自动跳过，不会重复下载。
+
 ## MCP 扩展
 
 MCP 不是当前备份流程的必要条件。主流程优先使用 `bin/lark-wiki-backup.mjs`。
@@ -377,7 +438,7 @@ gh auth status
 
 - 不要提交飞书登录态、token、app secret 或 GitHub PAT。
 - 不要提交真实备份文件。
-- 不要提交 `run-weekly-backup.local.cmd`。
+- 不要提交 `run-weekly-backup.local.cmd` 和 `run-daily-backup.local.cmd`。
 - 不要提交 `.env`、日志和临时输出目录。
 - 建议只授予飞书只读权限。
 - 如果命令行输出中出现 token，立刻停止并清理历史记录。

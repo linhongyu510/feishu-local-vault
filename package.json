@@ -18,7 +18,7 @@
   "scripts": {
     "backup": "node bin/lark-wiki-backup.mjs",
     "check": "node bin/lark-wiki-backup.mjs --check-only",
-    "test": "node --test tests/lark-wiki-backup.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "mcp:install": "npm --prefix extensions/mcp install",
     "mcp:build": "npm --prefix extensions/mcp run build",
     "mcp:test": "npm --prefix extensions/mcp test",

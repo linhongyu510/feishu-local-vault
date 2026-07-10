@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -100,6 +100,120 @@ test("backupAll runs a complete mock backup and writes nested files", async () =
     assert.equal(existsSync(childFile), true);
     assert.equal(existsSync(attachmentFile), true);
     assert.match(await readFile(parentFile, "utf8"), /Mock export/);
+  } finally {
+    await rm(outputDir, { recursive: true, force: true });
+  }
+});
+
+test("backupAll harvests Feishu images end-to-end via markdownBody + fetchImpl", async () => {
+  const outputDir = await mkdtemp(path.join(tmpdir(), "lark-wiki-img-e2e-"));
+  const feishuUrl =
+    "https://internal-api-drive-stream.feishu.cn/space/api/box/stream/download/authcode/?code=e2ecode";
+  const mock = {
+    spaces: [{ space_id: "s1", name: "ImgWiki" }],
+    nodes: [
+      {
+        space_id: "s1",
+        node_token: "n1",
+        obj_token: "doc1",
+        obj_type: "docx",
+        title: "Photo Doc",
+        has_child: false,
+      },
+    ],
+    markdownBody: () => `# Photo Doc\n\n![pic](${feishuUrl})\n`,
+  };
+  const JPEG_BYTES = [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10];
+  const fetchImpl = async () => ({
+    ok: true,
+    status: 200,
+    arrayBuffer: async () => {
+      const v = new Uint8Array(JPEG_BYTES.length);
+      for (let i = 0; i < JPEG_BYTES.length; i++) v[i] = JPEG_BYTES[i];
+      return v.buffer;
+    },
+  });
+
+  try {
+    const summary = await backupAll({
+      client: new MockLarkClient(mock),
+      outputDir,
+      overwrite: true,
+      delayMs: 0,
+      fetchImpl,
+      io: silentIo(),
+    });
+
+    assert.equal(summary.exported, 1);
+    const mdPath = path.join(outputDir, "ImgWiki", "Photo_Doc.md");
+    const content = await readFile(mdPath, "utf8");
+    assert.match(content, /Photo_Doc_assets\/[0-9a-f]{16}\.jpg/);
+    assert.doesNotMatch(content, /internal-api-drive-stream\.feishu\.cn/);
+
+    const assetsDir = path.join(outputDir, "ImgWiki", "Photo_Doc_assets");
+    assert.equal(existsSync(assetsDir), true);
+    const entries = readdirSync(assetsDir);
+    assert.equal(entries.length, 1);
+    assert.ok(entries[0].endsWith(".jpg"));
+
+    const fileEntry = summary.spaces[0].files.find((f) => f.title === "Photo Doc");
+    assert.ok(fileEntry.images);
+    assert.equal(fileEntry.images.found, 1);
+    assert.equal(fileEntry.images.downloaded, 1);
+  } finally {
+    await rm(outputDir, { recursive: true, force: true });
+  }
+});
+
+test("backupAll skips image harvesting in dry-run mode", async () => {
+  const outputDir = await mkdtemp(path.join(tmpdir(), "lark-wiki-dryrun-"));
+  const feishuUrl =
+    "https://internal-api-drive-stream.feishu.cn/space/api/box/stream/download/authcode/?code=drycode";
+  const mock = {
+    spaces: [{ space_id: "s1", name: "DryWiki" }],
+    nodes: [
+      {
+        space_id: "s1",
+        node_token: "n1",
+        obj_token: "doc1",
+        obj_type: "docx",
+        title: "Draft Doc",
+        has_child: false,
+      },
+    ],
+    markdownBody: () => `![pic](${feishuUrl})\n`,
+  };
+  let fetchCalls = 0;
+  const fetchImpl = async () => {
+    fetchCalls++;
+    return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(0) };
+  };
+
+  try {
+    const summary = await backupAll({
+      client: new MockLarkClient(mock),
+      outputDir,
+      overwrite: true,
+      dryRun: true,
+      delayMs: 0,
+      fetchImpl,
+      io: silentIo(),
+    });
+
+    assert.equal(summary.dryRun, true);
+    assert.equal(summary.exported, 0);
+    assert.equal(summary.skipped, 1);
+
+    // No files should have been written
+    const mdPath = path.join(outputDir, "DryWiki", "Draft_Doc.md");
+    assert.equal(existsSync(mdPath), false);
+    const assetsDir = path.join(outputDir, "DryWiki", "Draft_Doc_assets");
+    assert.equal(existsSync(assetsDir), false);
+    assert.equal(fetchCalls, 0);
+
+    const fileEntry = summary.spaces[0].files[0];
+    assert.equal(fileEntry.status, "dry-run");
+    assert.equal(fileEntry.images, undefined);
   } finally {
     await rm(outputDir, { recursive: true, force: true });
   }
