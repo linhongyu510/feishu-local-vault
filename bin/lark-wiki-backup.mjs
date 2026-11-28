@@ -64,6 +64,7 @@ export async function main(argv = process.argv.slice(2), io = console) {
     delayMs: options.delayMs,
     spaceFilters: options.spaceFilters,
     includePersonalLibrary: options.includePersonalLibrary,
+    larkCliBin: options.larkCliBin,
     io,
   });
 
@@ -90,6 +91,7 @@ export async function backupAll({
   spaceFilters = [],
   includePersonalLibrary = false,
   fetchImpl,
+  larkCliBin = "lark-cli",
   io = console,
 }) {
   if (!dryRun) await mkdir(outputDir, { recursive: true });
@@ -139,6 +141,7 @@ export async function backupAll({
       dryRun,
       delayMs,
       fetchImpl,
+      larkCliBin,
       io,
     });
     summary.totalNodes += spaceResult.totalNodes;
@@ -160,6 +163,7 @@ export async function backupSpace({
   dryRun,
   delayMs,
   fetchImpl,
+  larkCliBin = "lark-cli",
   io = console,
 }) {
   const nodes = await client.collectAllNodes(space.space_id, delayMs);
@@ -231,7 +235,7 @@ export async function backupSpace({
       // Harvest them into a local _assets folder and rewrite the links.
       if (exportOptions.outputExtension === ".md") {
         try {
-          const images = await harvestImages({ mdPath: displayPath, fetchImpl });
+          const images = await harvestImages({ mdPath: displayPath, fetchImpl, larkCliBin });
           fileEntry.images = images;
           if (images.found > 0) {
             io.log(`    images: ${images.downloaded} downloaded, ${images.skipped} skipped, ${images.failed} failed of ${images.found}`);

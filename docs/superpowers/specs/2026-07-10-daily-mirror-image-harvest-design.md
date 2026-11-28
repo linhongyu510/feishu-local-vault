@@ -1,8 +1,10 @@
 # 每日飞书镜像备份 + 图片本地化 设计
 
 - 日期: 2026-07-10
-- 状态: 待审核
+- 状态: 已实施（2026-11-28 更新：新增 `feishu.cn/file/<token>` 格式支持，见 README「飞书图片本地化」）
 - 作者: brainstorming 会话
+
+> 注：本文描述的 authcode 直链是 2026-07 时的导出格式。飞书自 2026-09 起改为 `https://feishu.cn/file/<token>`，现由 `docs +media-download` 通道处理；下文正则仅适用于旧格式。
 
 ## 1. 背景与目标
 

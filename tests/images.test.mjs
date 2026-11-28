@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -129,6 +129,100 @@ test("harvestImages leaves non-Feishu image links untouched", async () => {
     const rewritten = await readFile(mdPath, "utf8");
     assert.match(rewritten, /!\[ext]\(https:\/\/example\.com\/img\.png\)/); // untouched
     assert.match(rewritten, /Doc_assets\/[0-9a-f]{16}\.jpg/); // feishu one localized
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// --- new feishu.cn/file/<token> format (docs +media-download) ---
+
+const fileUrlFor = (token) => `https://feishu.cn/file/${token}`;
+
+function cliDownloadByToken(map) {
+  return async ({ token, cwd, output, bin }) => {
+    const bytes = map.get(token);
+    if (!bytes) return { ok: false };
+    await mkdir(cwd, { recursive: true });
+    const savedPath = path.join(cwd, output);
+    const view = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i++) view[i] = bytes[i];
+    await writeFile(savedPath, Buffer.from(view));
+    return { ok: true, savedPath, bin };
+  };
+}
+
+test("harvestImages downloads feishu.cn/file links via lark-cli and rewrites links", async () => {
+  const { dir, mdPath } = await makeMd(
+    "Hot100",
+    `![a](${fileUrlFor("tokA")})\n![b](${fileUrlFor("tokB")})\n`,
+  );
+  const calls = [];
+  const cliDownloadImpl = async (opts) => {
+    calls.push(opts.token);
+    return cliDownloadByToken(new Map([["tokA", PNG_BYTES], ["tokB", JPEG_BYTES]]))(opts);
+  };
+  try {
+    const stats = await harvestImages({ mdPath, cliDownloadImpl, larkCliBin: "fake-cli" });
+    assert.equal(stats.found, 2);
+    assert.equal(stats.downloaded, 2);
+    assert.equal(stats.failed, 0);
+    assert.deepEqual(calls.sort(), ["tokA", "tokB"]);
+
+    const rewritten = await readFile(mdPath, "utf8");
+    assert.match(rewritten, /!\[a]\(Hot100_assets\/[0-9a-f]{16}\.png\)/);
+    assert.match(rewritten, /!\[b]\(Hot100_assets\/[0-9a-f]{16}\.jpg\)/);
+    assert.doesNotMatch(rewritten, /feishu\.cn\/file/);
+    const entries = readdirSync(path.join(dir, "Hot100_assets"));
+    assert.equal(entries.length, 2);
+    assert.ok(entries.every((f) => !f.endsWith(".download")));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("harvestImages supports www.feishu.cn/file links", async () => {
+  const { dir, mdPath } = await makeMd("Doc", `![w](https://www.feishu.cn/file/tokW)\n`);
+  try {
+    const stats = await harvestImages({
+      mdPath,
+      cliDownloadImpl: cliDownloadByToken(new Map([["tokW", PNG_BYTES]])),
+    });
+    assert.equal(stats.downloaded, 1);
+    const rewritten = await readFile(mdPath, "utf8");
+    assert.match(rewritten, /Doc_assets\/[0-9a-f]{16}\.png/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("harvestImages records CLI failures without rewriting the link", async () => {
+  const { dir, mdPath } = await makeMd("Doc", `![ok](${fileUrlFor("good")})\n![bad](${fileUrlFor("bad")})\n`);
+  try {
+    const stats = await harvestImages({
+      mdPath,
+      cliDownloadImpl: cliDownloadByToken(new Map([["good", PNG_BYTES]])),
+    });
+    assert.equal(stats.found, 2);
+    assert.equal(stats.downloaded, 1);
+    assert.equal(stats.failed, 1);
+    const rewritten = await readFile(mdPath, "utf8");
+    assert.match(rewritten, /!\[bad]\(https:\/\/feishu\.cn\/file\/bad\)/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("harvestImages skips already-downloaded file-format images", async () => {
+  const { dir, mdPath } = await makeMd("Doc", `![fig](${fileUrlFor("t1")})\n`);
+  const impl = cliDownloadByToken(new Map([["t1", PNG_BYTES]]));
+  let calls = 0;
+  const counting = async (opts) => { calls++; return impl(opts); };
+  try {
+    const first = await harvestImages({ mdPath, cliDownloadImpl: counting });
+    assert.equal(first.downloaded, 1);
+    const second = await harvestImages({ mdPath, cliDownloadImpl: counting });
+    assert.equal(second.found, 0);
+    assert.equal(calls, 1);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

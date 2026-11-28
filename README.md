@@ -354,13 +354,21 @@ Get-Content -LiteralPath "C:\Users\27100\Documents\Notes\daily-backup.log" -Tail
 
 ### 飞书图片本地化
 
-导出的 Markdown 文件中可能包含飞书图片链接，这些链接的 URL 会在大约 1 小时后过期失效。脚本在导出 Markdown 后会自动：
+导出的 Markdown 文件中可能包含两种飞书图片链接，脚本在导出后会自动本地化：
 
-1. 扫描文件中的飞书图片 URL（`internal-api-drive-stream.feishu.cn` 域名）。
-2. 下载图片二进制到文档同级的 `<文档名>_assets/` 目录。
-3. 通过文件头魔数（magic bytes）自动识别图片格式（jpg / png / gif / bin）。
-4. 用 sha256 哈希前 16 位作为文件名，实现幂等去重。
-5. 将 Markdown 中的链接改写为本地相对路径。
+- 旧格式：`https://internal-api-drive-stream.feishu.cn/...authcode...`（约 1 小时后过期）
+- 当前格式：`https://feishu.cn/file/<token>`（飞书 2026-09 起的新导出格式，需登录态才能访问）
+
+处理流程：
+
+1. 扫描上述两种图片链接。
+2. 旧格式直接用 HTTP 下载；当前格式通过 `lark-cli docs +media-download --token <token>` 借用本地 lark-cli 登录态下载。
+3. 下载图片二进制到文档同级的 `<文档名>_assets/` 目录。
+4. 通过文件头魔数（magic bytes）自动识别图片格式（jpg / png / gif / bin）。
+5. 用 sha256 哈希前 16 位作为文件名，实现幂等去重。
+6. 将 Markdown 中的链接改写为本地相对路径。
+
+CLI 下载命令从 `--lark-cli-bin` 读取可执行文件位置；调用时会清除 TRAE/hermes 注入的临时环境变量，确保使用本地存储的凭据。
 
 对于非飞书域名的外部图片链接，脚本不会修改。
 
